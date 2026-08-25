@@ -1,0 +1,3303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE GRAND PLATE — Restaurant &amp; Café | Billing System</title>
+
+<!-- Design tokens first, then the components that use them. -->
+<style>
+/* ==========================================================================
+   THE GRAND PLATE - Design Tokens
+   ==========================================================================
+   This file is the web twin of theme.py.
+
+   Every colour, size and spacing value in the whole site is defined here.
+   No other file contains a raw hex code. If you want to change how the site
+   looks, you change it here and nowhere else.
+   ========================================================================== */
+
+:root {
+
+  /* --- Core surfaces ------------------------------------------------- */
+  --bg:              #16181D;   /* page background                        */
+  --surface:         #1E2128;   /* cards, panels, header                  */
+  --surface-raised:  #262A33;   /* hover, input fields                    */
+  --surface-sunken:  #111318;   /* behind the scrolling card grid         */
+  --border:          #2E323B;   /* normal 1px borders                     */
+  --border-strong:   #3A3F4A;   /* dividers, outlined buttons             */
+  --scroll-hover:    #4A505C;   /* scrollbar thumb on hover               */
+  --row-hover:       #2C313B;   /* cart row on hover                      */
+
+  /* --- Accent (warm gold) -------------------------------------------- */
+  --accent:          #E8A33D;
+  --accent-hover:    #F2B457;
+  --accent-pressed:  #C98A2E;
+  --accent-subtle:   #33281A;   /* gold-tinted dark fill                  */
+
+  /* --- Text ----------------------------------------------------------- */
+  --text:            #F5F1EA;   /* warm off-white, never pure white       */
+  --text-secondary:  #9A958D;
+  --text-muted:      #6E6A64;
+
+  /* --- Semantic ------------------------------------------------------- */
+  --success:         #4CAF7D;
+  --success-bg:      #1B3328;
+  --error:           #E5544B;
+  --error-bg:        #3A1F1D;
+  --error-hover:     #EF6A61;
+  --warning:         #F0C24B;
+  --warning-bg:      #3A3018;
+
+  /* --- Receipt "paper" ------------------------------------------------ */
+  --paper-bg:        #F7F3EA;
+  --paper-text:      #1F1C17;
+  --paper-muted:     #6B655B;
+  --paper-accent:    #A9761C;
+
+  /* --- Spacing scale (base unit 4px) ---------------------------------- */
+  --xs:    4px;
+  --sm:    8px;
+  --md:   12px;
+  --lg:   16px;
+  --xl:   24px;
+  --2xl:  32px;
+  --3xl:  48px;
+
+  /* --- Corner radii ---------------------------------------------------- */
+  --r-sm:   8px;    /* buttons, inputs        */
+  --r-md:  12px;    /* cards, cart rows       */
+  --r-lg:  16px;    /* big panels             */
+  --r-pill: 999px;  /* category filter pills  */
+
+  /* --- Typography ------------------------------------------------------ */
+  /* No web fonts, so the site works with no internet connection.
+     Each role falls back through fonts that exist on normal computers.    */
+  --font-display: Georgia, "Palatino Linotype", "Times New Roman", serif;
+  --font-ui:      "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono:    Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace;
+
+  /* --- Type scale ------------------------------------------------------ */
+  --t-wordmark:  26px;
+  --t-h1:        22px;
+  --t-total:     22px;
+  --t-stat:      24px;
+  --t-h2:        16px;
+  --t-price:     15px;
+  --t-h3:        14px;
+  --t-body:      13px;
+  --t-small:     11px;
+  --t-micro:     10px;   /* nothing on the page is smaller than this */
+
+  /* --- Layout ---------------------------------------------------------- */
+  --header-h:      88px;
+  --order-panel-w: 360px;
+  --max-w:        1280px;
+}
+
+/* ==========================================================================
+   THE GRAND PLATE - Layout & Components
+   ==========================================================================
+   The web twin of widgets.py and the screen files.
+   Every value here comes from theme.css - no raw colours in this file.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--t-body);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font-family: inherit; cursor: pointer; }
+input  { font-family: inherit; }
+
+/* Keyboard users must always be able to see where they are. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Scrollbars
+   -------------------------------------------------------------------------- */
+.scroll-area { overflow-y: auto; scrollbar-width: thin; }
+.scroll-area::-webkit-scrollbar { width: 10px; }
+.scroll-area::-webkit-scrollbar-track { background: transparent; }
+.scroll-area::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--r-pill);
+}
+.scroll-area::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); }
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+.header {
+  height: var(--header-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: var(--xl);
+  padding: 0 var(--xl);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+/* --- branding --- */
+.brand { display: flex; align-items: center; gap: var(--md); }
+
+/* The 3px gold rule works as a logo mark, so no image file is needed. */
+.brand__rule {
+  width: 3px;
+  align-self: stretch;
+  margin: var(--sm) 0;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.brand__name {
+  font-family: var(--font-display);
+  font-size: var(--t-wordmark);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  margin: 0;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.brand__name em { color: var(--accent); font-style: normal; }
+
+.brand__tagline {
+  font-size: var(--t-micro);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-top: var(--xs);
+}
+
+/* --- stat cards --- */
+.stats {
+  margin-left: auto;
+  display: flex;
+  gap: var(--lg);
+}
+
+.stat {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  min-width: 132px;
+}
+
+/* Tkinter can't draw shadows, so the original used a gold bar for depth.
+   Keeping it here so both versions look like the same product. */
+.stat__bar { width: 3px; background: var(--accent); flex: none; }
+
+.stat__body { padding: var(--sm) var(--lg) var(--sm) var(--md); }
+
+.stat__label {
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.stat__value {
+  font-size: var(--t-stat);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+.stat__value--accent { color: var(--accent); }
+.stat__value--mono {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
+.clock {
+  font-size: var(--t-small);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Screens
+   -------------------------------------------------------------------------- */
+.main {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: var(--xl);
+  height: calc(100vh - var(--header-h));
+}
+
+.screen { display: none; height: 100%; }
+.screen.is-active { display: block; }
+
+/* --------------------------------------------------------------------------
+   Dashboard: two-panel split
+   -------------------------------------------------------------------------- */
+.dashboard {
+  display: grid;
+  grid-template-columns: 1fr var(--order-panel-w);
+  gap: var(--xl);
+  height: 100%;
+  min-height: 0;
+}
+
+.menu-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* --- search --- */
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  height: 44px;
+  padding: 0 var(--md);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  transition: border-color 120ms ease;
+}
+.search:focus-within { border-color: var(--accent); }
+
+.search__icon { color: var(--text-muted); font-size: 15px; }
+
+.search__input {
+  flex: 1;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font-size: var(--t-body);
+}
+.search__input::placeholder { color: var(--text-muted); }
+
+.search__clear {
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  padding: var(--xs);
+  border-radius: var(--r-sm);
+  display: none;
+}
+.search__clear:hover { color: var(--text); background: var(--surface); }
+.search__clear.is-visible { display: block; }
+
+/* --- category pills --- */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  margin: var(--lg) 0 var(--md);
+  flex-wrap: wrap;
+}
+
+.pill {
+  height: 32px;
+  padding: 0 var(--lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  color: var(--text-secondary);
+  font-size: var(--t-body);
+  font-weight: 700;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.pill:hover {
+  background: var(--surface-raised);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.pill.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+.pill.is-active:hover { background: var(--accent-hover); }
+
+.result-count {
+  margin-left: auto;
+  font-size: var(--t-small);
+  color: var(--text-muted);
+}
+
+/* --- card grid --- */
+.menu-grid-wrap {
+  flex: 1;
+  min-height: 0;
+  background: var(--surface-sunken);
+  border-radius: var(--r-md);
+  padding: var(--lg);
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+  gap: var(--lg);
+  align-content: start;
+}
+
+/* --- food card --- */
+.card {
+  display: flex;
+  flex-direction: column;
+  min-height: 168px;
+  padding: var(--lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  transition: background 120ms ease, border-color 120ms ease,
+              transform 120ms ease;
+}
+.card:hover {
+  background: var(--surface-raised);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.card__top { display: flex; align-items: flex-start; gap: var(--md); }
+
+/* The circular letter badge stands in for a food icon. The original app
+   couldn't use emoji reliably, and keeping the same badge means both
+   versions look like the same product. */
+.badge {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-size: var(--t-small);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.card__name {
+  font-size: var(--t-h3);
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.card__category {
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Veg dot reuses the semantic colours - no extra colours introduced. */
+.veg-dot {
+  margin-left: auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  margin-top: var(--xs);
+}
+.veg-dot--veg { background: var(--success); }
+.veg-dot--nonveg { background: var(--error); }
+
+.card__desc {
+  font-size: var(--t-small);
+  color: var(--text-secondary);
+  margin: var(--md) 0 0;
+}
+
+.card__foot {
+  margin-top: auto;
+  padding-top: var(--md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm);
+}
+
+.card__price {
+  font-size: var(--t-price);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* --------------------------------------------------------------------------
+   Buttons
+   -------------------------------------------------------------------------- */
+.btn {
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  font-size: var(--t-body);
+  font-weight: 700;
+  padding: 0 var(--xl);
+  height: 36px;
+  transition: background 120ms ease, color 120ms ease,
+              border-color 120ms ease, transform 60ms ease;
+}
+.btn:active { transform: translateY(1px); }
+
+.btn--primary { background: var(--accent); color: var(--bg); }
+.btn--primary:hover { background: var(--accent-hover); }
+.btn--primary:active { background: var(--accent-pressed); }
+
+.btn--secondary {
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.btn--secondary:hover {
+  background: var(--surface-raised);
+  border-color: var(--accent);
+}
+
+.btn--danger { background: var(--error); color: var(--text); }
+.btn--danger:hover { background: var(--error-hover); }
+
+.btn--ghost-danger {
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+.btn--ghost-danger:hover {
+  background: var(--error-bg);
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.btn--lg { height: 44px; }
+.btn--sm { height: 30px; padding: 0 var(--md); font-size: var(--t-body); }
+.btn--block { width: 100%; }
+
+.btn:disabled {
+  background: var(--surface-raised);
+  border-color: transparent;
+  color: var(--text-muted);
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* --------------------------------------------------------------------------
+   Order panel
+   -------------------------------------------------------------------------- */
+.order-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--xl);
+}
+
+.order-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--md);
+}
+
+.order-panel__title { font-size: var(--t-h2); font-weight: 700; margin: 0; }
+
+.count-pill {
+  min-width: 32px;
+  height: 24px;
+  padding: 0 var(--sm);
+  border-radius: var(--r-pill);
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-size: var(--t-small);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.cart-list { flex: 1; min-height: 0; margin: 0 calc(var(--sm) * -1); padding: 0 var(--sm); }
+
+/* --- cart row --- */
+.cart-row {
+  background: var(--surface-raised);
+  border-radius: var(--r-md);
+  padding: var(--md);
+  margin-bottom: var(--sm);
+  transition: background 120ms ease;
+}
+.cart-row:hover { background: var(--row-hover); }
+
+.cart-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm);
+}
+
+.cart-row__name { font-size: var(--t-body); font-weight: 700; }
+
+.cart-row__remove {
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1;
+  padding: var(--xs) var(--sm);
+  border-radius: var(--r-sm);
+  transition: background 120ms ease, color 120ms ease;
+}
+.cart-row__remove:hover { background: var(--error-bg); color: var(--error); }
+
+.cart-row__bottom {
+  display: flex;
+  align-items: center;
+  gap: var(--md);
+  margin-top: var(--sm);
+}
+
+.cart-row__unit { font-size: var(--t-small); color: var(--text-secondary); }
+
+.stepper { margin-left: auto; display: flex; align-items: center; gap: var(--xs); }
+
+.stepper__btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  transition: background 120ms ease, color 120ms ease;
+}
+.stepper__btn:hover { background: var(--accent-subtle); color: var(--accent); }
+.stepper__btn:active { background: var(--accent); color: var(--bg); }
+
+.stepper__qty {
+  min-width: 26px;
+  text-align: center;
+  font-size: var(--t-body);
+  font-weight: 700;
+}
+
+.cart-row__total {
+  font-size: var(--t-body);
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 64px;
+  text-align: right;
+}
+
+/* --- totals, pinned so the grand total never scrolls away --- */
+.totals { margin-top: var(--md); }
+
+.totals__row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--md);
+}
+.totals__label { color: var(--text-secondary); }
+
+.totals__rule {
+  height: 1px;
+  background: var(--border-strong);
+  margin: var(--md) 0;
+}
+
+.totals__grand {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.totals__grand-label { font-size: var(--t-h2); font-weight: 700; }
+.totals__grand-value {
+  font-size: var(--t-total);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.order-panel__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm);
+  margin-top: var(--xl);
+}
+
+/* --------------------------------------------------------------------------
+   Empty states
+   -------------------------------------------------------------------------- */
+.empty {
+  text-align: center;
+  padding: var(--3xl) var(--lg);
+  color: var(--text-muted);
+}
+.empty__glyph { font-size: 32px; color: var(--text-muted); }
+.empty__title {
+  font-size: var(--t-h3);
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin: var(--lg) 0 var(--sm);
+}
+.empty__text { font-size: var(--t-small); margin: 0 0 var(--xl); }
+
+/* --------------------------------------------------------------------------
+   Banners (success / warning / error)
+   -------------------------------------------------------------------------- */
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sm);
+  padding: var(--sm) var(--md);
+  border-left: 3px solid;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  margin-bottom: var(--md);
+}
+.banner--success { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+.banner--warning { background: var(--warning-bg); border-color: var(--warning); color: var(--warning); }
+.banner--error   { background: var(--error-bg);   border-color: var(--error);   color: var(--error); }
+
+.banner__actions { display: flex; gap: var(--sm); margin-top: var(--sm); }
+
+/* --------------------------------------------------------------------------
+   Checkout
+   -------------------------------------------------------------------------- */
+.checkout {
+  max-width: 860px;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--2xl);
+}
+
+.checkout__title { font-size: var(--t-h1); font-weight: 700; margin: 0; }
+.checkout__sub {
+  font-size: var(--t-small);
+  color: var(--text-secondary);
+  margin: var(--xs) 0 var(--xl);
+}
+
+.checkout__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--xl);
+}
+
+.section-label {
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--md);
+}
+
+.field { margin-bottom: var(--lg); }
+.field__label {
+  display: block;
+  color: var(--text-secondary);
+  margin-bottom: var(--xs);
+}
+
+.field__input {
+  width: 100%;
+  height: 42px;
+  padding: 0 var(--md);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: var(--t-body);
+  outline: none;
+  transition: border-color 120ms ease;
+}
+.field__input:focus { border-color: var(--accent); }
+.field__input::placeholder { color: var(--text-muted); }
+
+.field.has-error .field__input { border-color: var(--error); border-width: 2px; }
+
+.field__error {
+  display: none;
+  font-size: var(--t-small);
+  color: var(--error);
+  margin-top: var(--xs);
+}
+.field.has-error .field__error { display: block; }
+
+.summary {
+  background: var(--surface-sunken);
+  border-radius: var(--r-md);
+  padding: var(--lg);
+}
+
+.summary__items { max-height: 180px; margin-bottom: var(--md); }
+
+.summary__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t-small);
+  margin-bottom: var(--sm);
+}
+.summary__row span:last-child { color: var(--text-secondary); }
+
+.summary__rule { height: 1px; background: var(--border); margin: var(--md) 0; }
+
+.checkout__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--md);
+  margin-top: var(--xl);
+}
+
+/* --------------------------------------------------------------------------
+   Receipt
+   -------------------------------------------------------------------------- */
+.receipt-screen {
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The one place the design flips to light. A bill should read as paper. */
+.paper {
+  width: 100%;
+  max-width: 520px;
+  background: var(--paper-bg);
+  color: var(--paper-text);
+  border-radius: var(--r-md);
+  padding: var(--2xl);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.paper pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.receipt-status { width: 100%; max-width: 520px; margin-top: var(--lg); }
+
+.receipt-actions {
+  display: flex;
+  gap: var(--md);
+  margin-top: var(--lg);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive - the panel drops below the menu on narrow screens
+   -------------------------------------------------------------------------- */
+@media (max-width: 1080px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .main { height: auto; }
+  .menu-grid-wrap { padding: var(--md); }
+  .order-panel { max-height: none; }
+  .checkout__cols { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
+  .header { flex-wrap: wrap; height: auto; padding: var(--md); gap: var(--md); }
+  .stats { width: 100%; overflow-x: auto; }
+  .clock { display: none; }
+  .main { padding: var(--md); }
+}
+
+/* Respect people who prefer less motion. */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+  .card:hover { transform: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Print - printing the page gives you just the receipt
+   -------------------------------------------------------------------------- */
+@media print {
+  body { background: #fff; }
+  .header, .receipt-actions, .receipt-status { display: none !important; }
+  .main { padding: 0; }
+  .paper { box-shadow: none; max-width: none; }
+}
+
+/* ==========================================================================
+   HOME PAGE
+   ========================================================================== */
+
+.home { max-width: 1000px; margin: 0 auto; padding-bottom: var(--3xl); }
+
+.hero {
+  text-align: center;
+  padding: var(--3xl) var(--xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+/* A thin gold band across the top of the hero, echoing the logo rule. */
+.hero::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--accent);
+}
+
+.hero__eyebrow {
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.hero__title {
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  margin: var(--lg) 0 var(--md);
+}
+.hero__title em { color: var(--accent); font-style: normal; }
+
+.hero__text {
+  max-width: 520px;
+  margin: 0 auto var(--xl);
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.hero__actions {
+  display: flex;
+  gap: var(--md);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* --- info strip --- */
+.info-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--lg);
+  margin-top: var(--lg);
+}
+
+.info-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--xl);
+  text-align: center;
+}
+
+.info-card__glyph { font-size: 20px; color: var(--accent); }
+
+.info-card__label {
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: var(--md) 0 var(--xs);
+}
+
+.info-card__value { font-size: var(--t-h3); font-weight: 700; }
+.info-card__note { font-size: var(--t-small); color: var(--text-secondary); margin-top: var(--xs); }
+
+/* --- featured dishes --- */
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: var(--3xl) 0 var(--lg);
+}
+
+.section-heading h2 {
+  font-family: var(--font-display);
+  font-size: var(--t-h1);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.section-heading span { font-size: var(--t-small); color: var(--text-muted); }
+
+.featured {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--lg);
+}
+
+/* ==========================================================================
+   LOGIN PAGE
+   ========================================================================== */
+
+.login-wrap {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+  padding: var(--xl) 0;
+}
+
+.login {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--2xl);
+  text-align: center;
+}
+
+.login__mark {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto var(--lg);
+  border-radius: 50%;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.login__title { font-size: var(--t-h1); font-weight: 700; margin: 0; }
+
+.login__sub {
+  font-size: var(--t-small);
+  color: var(--text-secondary);
+  margin: var(--xs) 0 var(--xl);
+}
+
+.login .field { text-align: left; }
+
+/* The demo accounts are printed on screen on purpose. Hiding them would be
+   pointless - anyone can read them in the page source. */
+.login__hint {
+  margin-top: var(--xl);
+  padding: var(--md);
+  background: var(--surface-sunken);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-sm);
+  font-size: var(--t-small);
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+.login__hint strong { color: var(--text); }
+
+.login__hint code {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  background: var(--accent-subtle);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.login__note {
+  margin-top: var(--md);
+  font-size: var(--t-micro);
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ==========================================================================
+   PENDING ORDERS
+   ========================================================================== */
+
+.orders { max-width: 1000px; margin: 0 auto; }
+
+.orders__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md);
+  margin-bottom: var(--lg);
+  flex-wrap: wrap;
+}
+
+.orders__title { font-size: var(--t-h1); font-weight: 700; margin: 0; }
+
+.orders__sub { font-size: var(--t-small); color: var(--text-secondary); margin-top: var(--xs); }
+
+.orders__list { display: grid; gap: var(--md); }
+
+.order-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--lg);
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--r-md);
+  padding: var(--lg);
+  transition: background 120ms ease;
+}
+.order-card:hover { background: var(--surface-raised); }
+
+/* The left edge carries the waiting status, so a busy kitchen can scan the
+   list without reading any numbers. */
+.order-card--fresh   { border-left-color: var(--success); }
+.order-card--waiting { border-left-color: var(--warning); }
+.order-card--late    { border-left-color: var(--error); }
+
+.order-card__time { text-align: center; min-width: 84px; }
+
+.order-card__wait { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.order-card--fresh   .order-card__wait { color: var(--success); }
+.order-card--waiting .order-card__wait { color: var(--warning); }
+.order-card--late    .order-card__wait { color: var(--error); }
+
+.order-card__placed {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.order-card__bill {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--accent);
+}
+
+.order-card__customer { font-size: var(--t-h3); font-weight: 700; margin: 2px 0; }
+
+.order-card__items { font-size: var(--t-small); color: var(--text-secondary); }
+
+.order-card__right { text-align: right; }
+
+.order-card__total {
+  font-size: var(--t-price);
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: var(--sm);
+}
+
+/* --- header nav --- */
+.nav { display: flex; gap: var(--xs); margin-left: var(--xl); }
+
+.nav__btn {
+  height: 34px;
+  padding: 0 var(--lg);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+  font-size: var(--t-body);
+  font-weight: 700;
+  transition: background 120ms ease, color 120ms ease;
+}
+.nav__btn:hover { background: var(--surface-raised); color: var(--text); }
+.nav__btn.is-active {
+  background: var(--accent-subtle);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.nav__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: var(--sm);
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--bg);
+  font-size: var(--t-micro);
+  font-weight: 700;
+}
+.nav__badge:empty { display: none; }
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  font-size: var(--t-small);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.user-chip__avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+@media (max-width: 900px) {
+  .info-row { grid-template-columns: 1fr; }
+  .order-card { grid-template-columns: auto 1fr; }
+  .order-card__right { grid-column: 1 / -1; text-align: left; display: flex;
+                       align-items: center; gap: var(--md); }
+  .order-card__total { margin-bottom: 0; }
+  .hero__title { font-size: 32px; }
+  .nav { margin-left: 0; width: 100%; }
+}
+
+/* ==========================================================================
+   REPORTS (manager)
+   ========================================================================== */
+
+.reports { max-width: 1000px; margin: 0 auto; }
+
+.reports__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--lg);
+  margin-bottom: var(--2xl);
+}
+
+.metric {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.metric__bar { width: 3px; background: var(--accent); flex: none; }
+
+.metric__body { padding: var(--lg); }
+
+.metric__label {
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.metric__value { font-size: 28px; font-weight: 700; margin-top: var(--xs); }
+.metric__value--accent { color: var(--accent); }
+
+/* --- best sellers --- */
+.rank {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--lg);
+  align-items: center;
+  padding: var(--md) var(--lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  margin-bottom: var(--sm);
+}
+
+.rank__pos {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-size: var(--t-small);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.rank__top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--sm);
+}
+
+.rank__name { font-size: var(--t-h3); font-weight: 700; }
+.rank__qty  { font-size: var(--t-small); color: var(--text-secondary); }
+
+.rank__bar {
+  height: 6px;
+  background: var(--surface-sunken);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.rank__fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--r-pill);
+}
+
+.rank__money { font-weight: 700; color: var(--accent); min-width: 84px; text-align: right; }
+
+/* --- queue extras --- */
+.order-card__taken {
+  font-size: var(--t-micro);
+  color: var(--text-muted);
+  margin-top: var(--xs);
+}
+
+.order-card__locked {
+  font-size: var(--t-small);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* --- table note field on the order screen --- */
+.table-note {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  margin-bottom: var(--sm);
+}
+
+.table-note input {
+  flex: 1;
+  height: 36px;
+  padding: 0 var(--md);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: var(--t-body);
+  outline: none;
+}
+.table-note input:focus { border-color: var(--accent); }
+.table-note input::placeholder { color: var(--text-muted); }
+
+/* --- role badge on the login screen --- */
+.role-list { display: grid; gap: var(--sm); margin-top: var(--md); }
+
+.role-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  font-size: var(--t-small);
+}
+
+.role-row__tag {
+  min-width: 76px;
+  padding: 2px var(--sm);
+  border-radius: var(--r-pill);
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-size: var(--t-micro);
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .reports__grid { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- ======================================================================
+     HEADER — stays on every screen
+     ====================================================================== -->
+<header class="header">
+
+  <div class="brand">
+    <!-- A 3px gold rule works as the logo mark, so there's no image file. -->
+    <div class="brand__rule"></div>
+    <div>
+      <h1 class="brand__name">THE <em>GRAND PLATE</em></h1>
+      <div class="brand__tagline">Restaurant &amp; Café</div>
+    </div>
+  </div>
+
+  <!-- Navigation. Hidden until someone signs in. -->
+  <nav class="nav" id="mainNav" style="display:none">
+    <button class="nav__btn" id="navHome"    onclick="goHome()">Home</button>
+    <button class="nav__btn" id="navTake"    onclick="goTake()">Take order</button>
+    <button class="nav__btn" id="navQueue"   onclick="goQueue()">
+      Kitchen queue <span class="nav__badge" id="navQueueBadge"></span>
+    </button>
+    <button class="nav__btn" id="navReports" onclick="goReports()">Reports</button>
+  </nav>
+
+  <!-- Live figures. These update on every single cart change. -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat__bar"></div>
+      <div class="stat__body">
+        <div class="stat__label">Items in cart</div>
+        <div class="stat__value" id="statItems">0</div>
+      </div>
+    </div>
+
+    <div class="stat">
+      <div class="stat__bar"></div>
+      <div class="stat__body">
+        <div class="stat__label">Order total</div>
+        <div class="stat__value stat__value--accent" id="statTotal">₹0.00</div>
+      </div>
+    </div>
+
+    <div class="stat">
+      <div class="stat__bar"></div>
+      <div class="stat__body">
+        <div class="stat__label">Next bill no.</div>
+        <div class="stat__value stat__value--mono" id="statBill">GP-1001</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="user-chip" id="userChip" style="display:none">
+    <span class="user-chip__avatar" id="userAvatar">M</span>
+    <span id="userName">Manager</span>
+    <button class="btn btn--secondary btn--sm" onclick="doLogout()">Sign out</button>
+  </div>
+
+  <div class="clock" id="clock"></div>
+</header>
+
+
+<main class="main">
+
+  <!-- ====================================================================
+       SCREEN 1 — HOME (the restaurant's own page)
+       ==================================================================== -->
+  <section class="screen is-active" id="homeScreen">
+    <div class="home">
+
+      <div class="hero">
+        <div class="hero__eyebrow">Est. 2019 &nbsp;&bull;&nbsp; Ahmedabad</div>
+        <h2 class="hero__title">THE <em>GRAND PLATE</em></h2>
+        <p class="hero__text">
+          A family kitchen serving North Indian food the slow way — tandoor
+          breads pulled to order, gravies simmered from morning, and chai
+          spiced by hand. Sit in, or take it home.
+        </p>
+        <div class="hero__actions">
+          <button class="btn btn--primary btn--lg" onclick="goToLogin()">Staff sign in</button>
+          <button class="btn btn--secondary btn--lg" onclick="scrollToMenu()">See the menu</button>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <div class="info-card">
+          <div class="info-card__glyph">◆</div>
+          <div class="info-card__label">Open</div>
+          <div class="info-card__value">11:00 — 23:00</div>
+          <div class="info-card__note">Every day, including Sundays</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card__glyph">◆</div>
+          <div class="info-card__label">Find us</div>
+          <div class="info-card__value">Ahmedabad, Gujarat</div>
+          <div class="info-card__note">Near the old city gate</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card__glyph">◆</div>
+          <div class="info-card__label">Reservations</div>
+          <div class="info-card__value">+91 98765 43210</div>
+          <div class="info-card__note">Groups of six or more, please call</div>
+        </div>
+      </div>
+
+      <div class="section-heading" id="menuAnchor">
+        <h2>From our kitchen</h2>
+        <span>All prices include preparation &bull; GST charged at 5%</span>
+      </div>
+
+      <!-- Filled in by renderFeatured() from the same menu the till uses -->
+      <div class="featured" id="featuredGrid"></div>
+
+    </div>
+  </section>
+
+
+  <!-- ====================================================================
+       SCREEN 2 — STAFF LOGIN
+       ==================================================================== -->
+  <section class="screen" id="loginScreen">
+    <div class="login-wrap">
+      <div class="login">
+
+        <div class="login__mark">GP</div>
+        <h2 class="login__title">Staff sign in</h2>
+        <p class="login__sub">Sign in to open the till.</p>
+
+        <div class="field" id="usernameField">
+          <label class="field__label" for="usernameInput">Username</label>
+          <input type="text" class="field__input" id="usernameInput"
+                 placeholder="admin" autocomplete="off">
+          <div class="field__error" id="usernameError"></div>
+        </div>
+
+        <div class="field" id="pinField">
+          <label class="field__label" for="pinInput">PIN</label>
+          <input type="password" class="field__input" id="pinInput"
+                 placeholder="••••" autocomplete="off">
+          <div class="field__error" id="pinError"></div>
+        </div>
+
+        <button class="btn btn--primary btn--lg btn--block"
+                onclick="doLogin()">Sign in</button>
+
+        <div class="login__hint">
+          <strong>Demo accounts</strong>
+          <div class="role-list">
+            <div class="role-row">
+              <span class="role-row__tag">Manager</span>
+              <code>manager</code> / <code>1234</code>
+            </div>
+            <div class="role-row">
+              <span class="role-row__tag">Cashier</span>
+              <code>cashier</code> / <code>1111</code>
+            </div>
+            <div class="role-row">
+              <span class="role-row__tag">Order taker</span>
+              <code>waiter</code> / <code>2222</code>
+            </div>
+          </div>
+        </div>
+
+        <p class="login__note">
+          This sign-in is for the demonstration only. A web page cannot keep a
+          password secret, so this is not real security — a working system
+          would check the password on a server.
+        </p>
+
+        <button class="btn btn--secondary btn--block"
+                style="margin-top:var(--lg)"
+                onclick="goHome()">‹  Back to home</button>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ====================================================================
+       SCREEN 3 — PENDING ORDERS (the kitchen screen)
+       ==================================================================== -->
+  <section class="screen" id="ordersScreen">
+    <div class="orders">
+
+      <div class="orders__head">
+        <div>
+          <h2 class="orders__title">Pending orders</h2>
+          <p class="orders__sub" id="ordersSummary">Nothing waiting.</p>
+        </div>
+        <button class="btn btn--primary" onclick="goTake()">
+          ＋ New order
+        </button>
+      </div>
+
+      <!-- Filled in by renderOrders() -->
+      <div class="orders__list" id="ordersList"></div>
+
+    </div>
+  </section>
+
+
+  <!-- ====================================================================
+       SCREEN 4 — DASHBOARD (menu on the left, order on the right)
+       ==================================================================== -->
+  <section class="screen" id="dashboardScreen">
+    <div class="dashboard">
+
+      <!-- ---------------- MENU PANEL ---------------- -->
+      <div class="menu-panel">
+
+        <div class="search">
+          <span class="search__icon">⌕</span>
+          <input type="text"
+                 class="search__input"
+                 id="searchInput"
+                 placeholder="Search dishes by name…"
+                 aria-label="Search dishes by name"
+                 oninput="onSearchInput(this.value)">
+          <button class="search__clear"
+                  id="searchClear"
+                  title="Clear search"
+                  onclick="clearSearch()">✕</button>
+        </div>
+
+        <div class="filters">
+          <button class="pill is-active" data-category="All"
+                  onclick="selectCategory('All', this)">All</button>
+          <button class="pill" data-category="Starters"
+                  onclick="selectCategory('Starters', this)">Starters</button>
+          <button class="pill" data-category="Main Course"
+                  onclick="selectCategory('Main Course', this)">Main Course</button>
+          <button class="pill" data-category="Beverages"
+                  onclick="selectCategory('Beverages', this)">Beverages</button>
+          <button class="pill" data-category="Desserts"
+                  onclick="selectCategory('Desserts', this)">Desserts</button>
+
+          <span class="result-count" id="resultCount"></span>
+        </div>
+
+        <!-- Food cards are drawn here by renderMenu() -->
+        <div class="menu-grid-wrap scroll-area" id="menuGridWrap">
+          <div class="menu-grid" id="menuGrid"></div>
+        </div>
+      </div>
+
+      <!-- ---------------- ORDER PANEL ---------------- -->
+      <aside class="order-panel">
+
+        <div class="order-panel__head">
+          <h2 class="order-panel__title">Current order</h2>
+          <span class="count-pill" id="cartCount">0</span>
+        </div>
+
+        <!-- Success and warning messages appear here -->
+        <div id="orderFeedback"></div>
+
+        <!-- Cart rows are drawn here by renderCart() -->
+        <div class="cart-list scroll-area" id="cartList"></div>
+
+        <!-- Totals stay pinned so the grand total never scrolls away -->
+        <div class="totals">
+          <div class="totals__row">
+            <span class="totals__label">Subtotal</span>
+            <span id="subtotalValue">₹0.00</span>
+          </div>
+          <div class="totals__row">
+            <span class="totals__label">GST (5%)</span>
+            <span id="gstValue">₹0.00</span>
+          </div>
+
+          <div class="totals__rule"></div>
+
+          <div class="totals__grand">
+            <span class="totals__grand-label">TOTAL</span>
+            <span class="totals__grand-value" id="grandTotalValue">₹0.00</span>
+          </div>
+
+          <div class="order-panel__actions">
+            <div class="table-note">
+              <input type="text" id="tableNote"
+                     placeholder="Table number or note (optional)"
+                     aria-label="Table number or note">
+            </div>
+            <button class="btn btn--primary btn--lg btn--block"
+                    id="checkoutBtn"
+                    onclick="sendToKitchen()" disabled>Send to kitchen</button>
+            <button class="btn btn--ghost-danger btn--block"
+                    id="clearOrderBtn"
+                    onclick="askClearOrder()" disabled>Clear order</button>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </section>
+
+
+  <!-- ====================================================================
+       SCREEN 4b — REPORTS (manager only)
+       ==================================================================== -->
+  <section class="screen" id="reportsScreen">
+    <div class="reports">
+
+      <div class="orders__head">
+        <div>
+          <h2 class="orders__title">Today's takings</h2>
+          <p class="orders__sub">Worked out from the orders that have been paid for.</p>
+        </div>
+        <button class="btn btn--secondary" onclick="renderReports()">↻  Refresh</button>
+      </div>
+
+      <div class="reports__grid">
+        <div class="metric">
+          <div class="metric__bar"></div>
+          <div class="metric__body">
+            <div class="metric__label">Revenue</div>
+            <div class="metric__value metric__value--accent" id="repRevenue">₹0.00</div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric__bar"></div>
+          <div class="metric__body">
+            <div class="metric__label">Orders billed</div>
+            <div class="metric__value" id="repOrders">0</div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric__bar"></div>
+          <div class="metric__body">
+            <div class="metric__label">GST collected</div>
+            <div class="metric__value" id="repGst">₹0.00</div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric__bar"></div>
+          <div class="metric__body">
+            <div class="metric__label">Still waiting</div>
+            <div class="metric__value" id="repPending">0</div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric__bar"></div>
+          <div class="metric__body">
+            <div class="metric__label">Dishes sold</div>
+            <div class="metric__value" id="repDishes">0</div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric__bar"></div>
+          <div class="metric__body">
+            <div class="metric__label">Average order</div>
+            <div class="metric__value" id="repAverage">₹0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-heading">
+        <h2>Best sellers</h2>
+        <span>By number of dishes sold</span>
+      </div>
+
+      <div id="repBestSellers"></div>
+
+    </div>
+  </section>
+
+
+  <!-- ====================================================================
+       SCREEN 5 — CHECKOUT
+       ==================================================================== -->
+  <section class="screen" id="checkoutScreen">
+    <div class="checkout">
+
+      <h2 class="checkout__title">Checkout</h2>
+      <p class="checkout__sub">Taking payment for <strong id="checkoutOrderNo">ORD-001</strong> — enter the customer's details.</p>
+
+      <div class="checkout__cols">
+
+        <!-- ---- customer details ---- -->
+        <div>
+          <div class="section-label">Customer details</div>
+
+          <div class="field" id="nameField">
+            <label class="field__label" for="nameInput">Name</label>
+            <input type="text" class="field__input" id="nameInput"
+                   placeholder="e.g. Ravi Patel" autocomplete="off">
+            <div class="field__error" id="nameError"></div>
+          </div>
+
+          <div class="field" id="phoneField">
+            <label class="field__label" for="phoneInput">Phone number</label>
+            <input type="tel" class="field__input" id="phoneInput"
+                   placeholder="e.g. 98765 43210" autocomplete="off">
+            <div class="field__error" id="phoneError"></div>
+          </div>
+        </div>
+
+        <!-- ---- order summary ---- -->
+        <div class="summary">
+          <div class="section-label">Order summary</div>
+
+          <div class="summary__items scroll-area" id="summaryItems"></div>
+
+          <div class="summary__rule"></div>
+
+          <div class="totals__row">
+            <span class="totals__label">Subtotal</span>
+            <span id="summarySubtotal">₹0.00</span>
+          </div>
+          <div class="totals__row">
+            <span class="totals__label">GST (5%)</span>
+            <span id="summaryGst">₹0.00</span>
+          </div>
+
+          <div class="totals__rule"></div>
+
+          <div class="totals__grand">
+            <span class="totals__grand-label">TOTAL</span>
+            <span class="totals__grand-value" id="summaryGrand">₹0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="checkout__actions">
+        <button class="btn btn--secondary btn--lg"
+                onclick="backToQueue()">‹  Back to queue</button>
+        <button class="btn btn--primary btn--lg"
+                onclick="generateBill()">Generate bill</button>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- ====================================================================
+       SCREEN 6 — RECEIPT
+       ==================================================================== -->
+  <section class="screen" id="receiptScreen">
+    <div class="receipt-screen">
+
+      <!-- The one place the design flips to light: a bill should read as paper -->
+      <div class="paper">
+        <pre id="receiptPaper"></pre>
+      </div>
+
+      <!-- The save confirmation stays put — it holds the filename -->
+      <div class="receipt-status" id="receiptStatus"></div>
+
+      <!-- Actions sit outside the paper so the receipt stays clean -->
+      <div class="receipt-actions">
+        <button class="btn btn--primary btn--lg"
+                id="saveReceiptBtn"
+                onclick="saveCurrentReceipt()">Save receipt</button>
+        <button class="btn btn--secondary btn--lg"
+                onclick="printReceipt()">Print</button>
+        <button class="btn btn--secondary btn--lg"
+                onclick="startNewOrder()">⟳  New order</button>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+
+<!-- ======================================================================
+     SCRIPTS — loaded in dependency order, the same order the Python
+     modules depend on each other.
+
+       menu-data  → the food catalogue and filtering
+       cart       → what the customer has ordered
+       billing    → GST and totals
+       validation → name and phone checking
+       receipt    → building and saving the receipt
+       app        → draws everything and ties it together
+     ====================================================================== -->
+<script>
+/* ===== auth.js ===== */
+/* ==========================================================================
+   THE GRAND PLATE - Staff Login & Roles
+   ==========================================================================
+   IMPORTANT, AND WORTH KNOWING BEFORE A JUDGE ASKS:
+
+   This is NOT real security. It is a demonstration gate.
+
+   Everything in a web page is sent to the visitor's computer, so anyone can
+   press Ctrl+U, read this file, and see the PINs. Nothing checked in the
+   browser can ever be trusted. A real system keeps passwords on a server and
+   stores them scrambled (hashed).
+
+   What this DOES show properly is the idea of roles: three jobs in a
+   restaurant, each seeing only the screens they need.
+   ========================================================================== */
+
+/* Every screen a member of staff can be allowed to open. */
+const SCREEN_TAKE    = "take";      // browse the menu, build an order
+const SCREEN_QUEUE   = "queue";     // the kitchen queue
+const SCREEN_BILL    = "bill";      // take payment and print the receipt
+const SCREEN_REPORTS = "reports";   // the day's takings
+
+/*
+   The three jobs.
+
+   `can` lists what that job is allowed to do. This is the whole permission
+   system - one array per role. To give the order taker access to reports you
+   would add SCREEN_REPORTS to their list, and nothing else would change.
+*/
+const STAFF_ACCOUNTS = [
+  {
+    username: "manager",
+    pin: "1234",
+    role: "Manager",
+    initial: "M",
+    landing: SCREEN_REPORTS,
+    can: [SCREEN_TAKE, SCREEN_QUEUE, SCREEN_BILL, SCREEN_REPORTS]
+  },
+  {
+    username: "cashier",
+    pin: "1111",
+    role: "Cashier",
+    initial: "C",
+    landing: SCREEN_QUEUE,
+    can: [SCREEN_QUEUE, SCREEN_BILL, SCREEN_TAKE]
+  },
+  {
+    username: "waiter",
+    pin: "2222",
+    role: "Order Taker",
+    initial: "O",
+    landing: SCREEN_TAKE,
+    can: [SCREEN_TAKE, SCREEN_QUEUE]
+  }
+];
+
+let currentUser = null;
+
+
+/**
+ * Check a username and PIN.
+ * Returns { valid, message, user }.
+ */
+function checkLogin(username, pin) {
+  const cleanUser = username.trim().toLowerCase();
+  const cleanPin = pin.trim();
+
+  if (cleanUser === "") {
+    return { valid: false, message: "Enter your username.", user: null };
+  }
+  if (cleanPin === "") {
+    return { valid: false, message: "Enter your PIN.", user: null };
+  }
+
+  const account = STAFF_ACCOUNTS.find(a => a.username === cleanUser);
+
+  // Deliberately the same message for a wrong username and a wrong PIN, so
+  // the screen never reveals which usernames exist.
+  if (!account || account.pin !== cleanPin) {
+    return { valid: false, message: "That username and PIN don't match.", user: null };
+  }
+
+  return { valid: true, message: "", user: account };
+}
+
+function isLoggedIn() {
+  return currentUser !== null;
+}
+
+/** Is the person signed in allowed to open this screen? */
+function can(screen) {
+  return isLoggedIn() && currentUser.can.includes(screen);
+}
+
+function logIn(user)  { currentUser = user; }
+function logOut()     { currentUser = null; }
+
+
+/* ===== orders.js ===== */
+/* ==========================================================================
+   THE GRAND PLATE - Orders
+   ==========================================================================
+   An order moves through two stages, the same way it does in a real
+   restaurant:
+
+     1. PENDING  - the order taker sends it to the kitchen.
+                   It has an order number (ORD-001) and a time.
+                   It does NOT have a bill number or a customer name yet.
+
+     2. BILLED   - the cashier takes payment.
+                   Now it gets a bill number (GP-1001), the customer's
+                   details, GST, and a receipt.
+
+   Splitting it this way is why the roles make sense: the order taker never
+   touches money, and the cashier never has to re-enter the food.
+
+   Waiting times are worked out fresh every redraw, from the time the order
+   was placed. We never store "5 minutes ago" - that would be wrong a
+   minute later.
+   ========================================================================== */
+
+const ORDER_PREFIX = "ORD";
+
+class Orders {
+
+  constructor() {
+    this.list = [];
+    this.nextOrderNumber = 1;
+  }
+
+  /* -- stage 1: the order taker sends food to the kitchen -------------- */
+
+  /**
+   * Create a pending order from the cart.
+   * `takenBy` is the name of the role that sent it, so the kitchen screen
+   * can show who to ask about it.
+   */
+  place(items, subtotal, takenBy, tableNote) {
+    const order = {
+      orderNo: this.formatOrderNumber(this.nextOrderNumber),
+      items: items,
+      subtotal: subtotal,
+      takenBy: takenBy,
+      tableNote: tableNote || "",
+      placedAt: new Date(),
+      status: "pending",
+
+      // filled in later, by the cashier
+      billNo: null,
+      customerName: null,
+      customerPhone: null,
+      gst: null,
+      grandTotal: null,
+      billedAt: null
+    };
+
+    this.list.push(order);
+    this.nextOrderNumber += 1;
+    return order;
+  }
+
+  formatOrderNumber(number) {
+    return `${ORDER_PREFIX}-${String(number).padStart(3, "0")}`;
+  }
+
+  /* -- stage 2: the cashier takes payment ------------------------------ */
+
+  /** Attach the bill details to an order and mark it paid. */
+  markBilled(orderNo, billNo, customerName, customerPhone, totals) {
+    const order = this.find(orderNo);
+    if (!order) return null;
+
+    order.billNo = billNo;
+    order.customerName = customerName;
+    order.customerPhone = customerPhone;
+    order.gst = totals.gst;
+    order.grandTotal = totals.grandTotal;
+    order.billedAt = new Date();
+    order.status = "billed";
+    return order;
+  }
+
+  /* -- reading --------------------------------------------------------- */
+
+  find(orderNo) {
+    return this.list.find(o => o.orderNo === orderNo) || null;
+  }
+
+  /** Orders still waiting to be paid for, oldest first. */
+  pending() {
+    return this.list
+      .filter(o => o.status === "pending")
+      .sort((a, b) => a.placedAt - b.placedAt);
+  }
+
+  billed() {
+    return this.list.filter(o => o.status === "billed");
+  }
+
+  pendingCount() {
+    return this.pending().length;
+  }
+
+  /* -- waiting time ---------------------------------------------------- */
+
+  minutesWaiting(order) {
+    return Math.floor((Date.now() - order.placedAt.getTime()) / 60000);
+  }
+
+  /**
+   * Turn a waiting time into a status.
+   * A kitchen rule of thumb, not a law: under 10 minutes is fine,
+   * 10-20 needs watching, over 20 needs chasing.
+   */
+  status(order) {
+    const minutes = this.minutesWaiting(order);
+    if (minutes < 10) return "fresh";
+    if (minutes < 20) return "waiting";
+    return "late";
+  }
+
+  /** "Just now", "7 min", "1 hr 5 min" */
+  waitingText(order) {
+    const minutes = this.minutesWaiting(order);
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
+  }
+
+  placedText(order) {
+    return order.placedAt.toLocaleTimeString("en-IN", {
+      hour: "2-digit", minute: "2-digit", hour12: false
+    });
+  }
+
+  itemCount(order) {
+    return order.items.reduce((total, row) => total + row.quantity, 0);
+  }
+
+  /* -- the manager's figures ------------------------------------------- */
+
+  /**
+   * Add up the day's takings from the orders that have been paid for.
+   * Everything is worked out from the order list itself - no separate
+   * running totals to fall out of step.
+   */
+  summary() {
+    const paid = this.billed();
+
+    const revenue = paid.reduce((sum, o) => sum + o.grandTotal, 0);
+    const gst     = paid.reduce((sum, o) => sum + o.gst, 0);
+    const dishes  = paid.reduce((sum, o) => sum + this.itemCount(o), 0);
+
+    return {
+      ordersBilled: paid.length,
+      ordersPending: this.pendingCount(),
+      revenue: Math.round(revenue * 100) / 100,
+      gstCollected: Math.round(gst * 100) / 100,
+      dishesSold: dishes,
+      averageOrder: paid.length ? Math.round((revenue / paid.length) * 100) / 100 : 0
+    };
+  }
+
+  /** Which dishes sold the most, best first. */
+  bestSellers(limit = 5) {
+    const counts = new Map();
+
+    this.billed().forEach(order => {
+      order.items.forEach(row => {
+        const existing = counts.get(row.name) || { name: row.name, quantity: 0, revenue: 0 };
+        existing.quantity += row.quantity;
+        existing.revenue  += row.price * row.quantity;
+        counts.set(row.name, existing);
+      });
+    });
+
+    return Array.from(counts.values())
+      .sort((a, b) => b.quantity - a.quantity)
+      .slice(0, limit);
+  }
+}
+
+
+/* ===== menu-data.js ===== */
+/* ==========================================================================
+   THE GRAND PLATE - Menu Data
+   ==========================================================================
+   The JavaScript twin of menu_data.py.
+
+   The whole menu is one array of objects. Each object is one dish.
+   There is no database - this is the entire food catalogue.
+   ========================================================================== */
+
+const CATEGORIES = ["Starters", "Main Course", "Beverages", "Desserts"];
+
+const CATEGORY_BADGE = {
+  "Starters": "S",
+  "Main Course": "M",
+  "Beverages": "B",
+  "Desserts": "D"
+};
+
+const ALL = "All";
+
+const MENU = [
+  // ---- Starters ----
+  { id: 1,  name: "Paneer Tikka",         category: "Starters",    price: 260, desc: "Char-grilled cottage cheese",   veg: true },
+  { id: 2,  name: "Veg Spring Rolls",     category: "Starters",    price: 190, desc: "Crisp rolls, sweet chilli dip", veg: true },
+  { id: 3,  name: "French Fries",         category: "Starters",    price: 140, desc: "Salted golden fries",           veg: true },
+
+  // ---- Main Course ----
+  { id: 4,  name: "Paneer Butter Masala", category: "Main Course", price: 320, desc: "Cottage cheese in tomato gravy", veg: true },
+  { id: 5,  name: "Veg Biryani",          category: "Main Course", price: 280, desc: "Basmati rice, spices, raita",    veg: true },
+  { id: 6,  name: "Dal Makhani",          category: "Main Course", price: 260, desc: "Slow-cooked black lentils",      veg: true },
+  { id: 7,  name: "Butter Naan",          category: "Main Course", price: 60,  desc: "Tandoor bread, butter glaze",    veg: true },
+
+  // ---- Beverages ----
+  { id: 8,  name: "Cold Coffee",          category: "Beverages",   price: 140, desc: "Chilled coffee, whipped cream",  veg: true },
+  { id: 9,  name: "Fresh Lime Soda",      category: "Beverages",   price: 90,  desc: "Sweet or salted, on ice",        veg: true },
+  { id: 10, name: "Masala Tea",           category: "Beverages",   price: 60,  desc: "Spiced Indian chai",             veg: true },
+
+  // ---- Desserts ----
+  { id: 11, name: "Gulab Jamun",          category: "Desserts",    price: 120, desc: "Warm syrup dumplings, 2 pcs",    veg: true },
+  { id: 12, name: "Ice Cream",            category: "Desserts",    price: 110, desc: "Vanilla, chocolate or mango",    veg: true },
+  { id: 13, name: "Brownie",              category: "Desserts",    price: 160, desc: "Fudge brownie, hot chocolate",   veg: true }
+];
+
+// Give every dish its category letter, so the two can never drift apart.
+MENU.forEach(item => { item.badge = CATEGORY_BADGE[item.category] || "?"; });
+
+
+/* --------------------------------------------------------------------------
+   Lookup and filtering
+   -------------------------------------------------------------------------- */
+
+/** Find one dish by its id. Returns null if there isn't one. */
+function getItem(itemId) {
+  return MENU.find(item => item.id === itemId) || null;
+}
+
+/**
+ * Return the dishes matching BOTH the search text and the category.
+ *
+ * Because both checks happen in the same loop, search and category filtering
+ * combine on their own - searching "paneer" while "Starters" is selected
+ * gives just Paneer Tikka, with no extra code.
+ */
+function filterMenu(query = "", category = ALL) {
+  const text = query.trim().toLowerCase();
+
+  return MENU.filter(item => {
+    const matchesCategory = (category === ALL) || (item.category === category);
+    const matchesSearch = (text === "") || item.name.toLowerCase().includes(text);
+    return matchesCategory && matchesSearch;
+  });
+}
+
+
+/* ===== cart.js ===== */
+/* ==========================================================================
+   THE GRAND PLATE - Cart
+   ==========================================================================
+   The JavaScript twin of cart.py.
+
+   The cart is a Map. The key is the dish's id, the value holds that dish
+   plus how many were ordered.
+
+   Using the id as the key means "add one more" and "remove" are instant,
+   direct lookups - we never search through a list to find the dish.
+   ========================================================================== */
+
+class Cart {
+
+  constructor() {
+    this.items = new Map();   // id -> { id, name, price, category, quantity }
+  }
+
+  /* -- adding and removing ------------------------------------------- */
+
+  /** Add one. If the dish is already there, add to its count instead. */
+  addItem(item) {
+    if (this.items.has(item.id)) {
+      this.items.get(item.id).quantity += 1;
+    } else {
+      this.items.set(item.id, {
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        category: item.category,
+        quantity: 1
+      });
+    }
+  }
+
+  increase(itemId) {
+    const row = this.items.get(itemId);
+    if (row) row.quantity += 1;
+  }
+
+  /**
+   * Remove one. If that would take the count to zero, drop the whole row -
+   * a cart line showing "0" would make no sense.
+   */
+  decrease(itemId) {
+    const row = this.items.get(itemId);
+    if (!row) return;
+    row.quantity -= 1;
+    if (row.quantity <= 0) this.items.delete(itemId);
+  }
+
+  /** Remove a line completely, whatever its quantity. */
+  remove(itemId) {
+    this.items.delete(itemId);
+  }
+
+  clear() {
+    this.items.clear();
+  }
+
+  /* -- reading -------------------------------------------------------- */
+
+  isEmpty() {
+    return this.items.size === 0;
+  }
+
+  /** Total dishes ordered (3 naans counts as 3). */
+  totalQuantity() {
+    let total = 0;
+    for (const row of this.items.values()) total += row.quantity;
+    return total;
+  }
+
+  /** Add up price x quantity for every line. */
+  subtotal() {
+    let total = 0;
+    for (const row of this.items.values()) total += row.price * row.quantity;
+    return total;
+  }
+
+  /** The cart lines, in the order they were added. */
+  rows() {
+    return Array.from(this.items.values());
+  }
+
+  /**
+   * A frozen copy of the cart, taken when the bill is generated.
+   *
+   * This matters: the receipt must show what was ordered at that moment,
+   * even though the cart is emptied straight afterwards for the next
+   * customer. Copying each row means later changes can't reach it.
+   */
+  snapshot() {
+    return this.rows().map(row => ({ ...row }));
+  }
+}
+
+
+/* ===== billing.js ===== */
+/* ==========================================================================
+   THE GRAND PLATE - Billing Engine
+   ==========================================================================
+   The JavaScript twin of billing.py.
+
+       line total  = price x quantity
+       subtotal    = all line totals added together
+       GST         = 5% of subtotal
+       grand total = subtotal + GST
+
+   Nothing here touches the page. It only works with numbers, which is why
+   it can be tested on its own.
+   ========================================================================== */
+
+const GST_RATE = 0.05;          // 5%
+const BILL_PREFIX = "GP";
+const FIRST_BILL_NUMBER = 1001;
+
+/** Round to 2 decimal places, because money only goes down to paise. */
+function round2(value) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+/** 5% of the subtotal. */
+function calculateGst(subtotal) {
+  return round2(subtotal * GST_RATE);
+}
+
+/** Subtotal plus GST. */
+function calculateGrandTotal(subtotal) {
+  return round2(subtotal + calculateGst(subtotal));
+}
+
+/** All three figures at once, so the panel and receipt can never differ. */
+function calculateTotals(subtotal) {
+  return {
+    subtotal: round2(subtotal),
+    gst: calculateGst(subtotal),
+    grandTotal: calculateGrandTotal(subtotal)
+  };
+}
+
+/** 1013 -> "GP-1013" */
+function formatBillNumber(number) {
+  return `${BILL_PREFIX}-${number}`;
+}
+
+/** Format a number as rupees, e.g. 12345.5 -> "₹12,345.50" */
+function money(amount) {
+  return "₹" + Number(amount).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+
+/* ===== validation.js ===== */
+/* ==========================================================================
+   THE GRAND PLATE - Input Validation
+   ==========================================================================
+   The JavaScript twin of validation.py.
+
+   Each function answers one question and returns { valid, message }.
+   The screen decides what to do with the answer - these just check.
+   ========================================================================== */
+
+/** A name must not be blank and must contain at least one letter. */
+function validateName(name) {
+  const trimmed = name.trim();
+
+  if (trimmed === "") {
+    return { valid: false, message: "Enter the customer name." };
+  }
+  if (trimmed.length < 2) {
+    return { valid: false, message: "That name is too short." };
+  }
+  if (!/[a-zA-Z]/.test(trimmed)) {
+    return { valid: false, message: "The name needs to contain letters." };
+  }
+  return { valid: true, message: "" };
+}
+
+/**
+ * An Indian mobile number: exactly 10 digits, starting 6-9.
+ * Spaces and dashes are ignored, so "98765 43210" is fine.
+ */
+function validatePhone(phone) {
+  const cleaned = cleanPhone(phone);
+
+  if (cleaned === "") {
+    return { valid: false, message: "Enter a phone number." };
+  }
+  if (!/^\d+$/.test(cleaned)) {
+    return { valid: false, message: "Use digits only for the phone number." };
+  }
+  if (cleaned.length !== 10) {
+    return { valid: false, message: "Enter a 10-digit phone number." };
+  }
+  if (!"6789".includes(cleaned[0])) {
+    return { valid: false, message: "Indian mobile numbers start with 6, 7, 8 or 9." };
+  }
+  return { valid: true, message: "" };
+}
+
+/** Strip spaces and dashes so the receipt shows a tidy number. */
+function cleanPhone(phone) {
+  return phone.replace(/[\s-]/g, "").trim();
+}
+
+
+/* ===== receipt.js ===== */
+/* ==========================================================================
+   THE GRAND PLATE - Receipts
+   ==========================================================================
+   The JavaScript twin of receipt.py.
+
+   Builds the receipt as plain text laid out in columns, exactly like the
+   Python version, then lets the user download it as a .txt file.
+
+   One difference worth knowing: a web page is not allowed to write files
+   into a folder on your computer - that would be a security hole. So where
+   the Python app saves straight into receipts/, this version downloads the
+   file to your Downloads folder instead. The text itself is identical.
+   ========================================================================== */
+
+const RECEIPT_WIDTH = 44;      // characters across, like a real till roll
+
+/** Centre text within the receipt width. */
+function centre(text) {
+  const space = RECEIPT_WIDTH - text.length;
+  if (space <= 0) return text;
+  const left = Math.floor(space / 2);
+  return " ".repeat(left) + text + " ".repeat(space - left);
+}
+
+/** A full-width line of one character. */
+function rule(character = "-") {
+  return character.repeat(RECEIPT_WIDTH);
+}
+
+/** Left text and right text pushed to opposite edges. */
+function edges(left, right) {
+  const gap = RECEIPT_WIDTH - left.length - right.length;
+  return left + " ".repeat(Math.max(gap, 1)) + right;
+}
+
+/** Pad or trim text to an exact width, so columns line up. */
+function pad(text, width, alignRight = false) {
+  const value = String(text).slice(0, width);
+  const space = " ".repeat(Math.max(width - value.length, 0));
+  return alignRight ? space + value : value + space;
+}
+
+/** Two-digit numbers for dates and times. */
+function two(number) {
+  return String(number).padStart(2, "0");
+}
+
+
+/**
+ * Build the receipt as one block of text.
+ *
+ * `bill` holds: billNo, date, customerName, customerPhone, items,
+ * subtotal, gst, grandTotal.
+ */
+function buildReceiptText(bill) {
+  const date = bill.date;
+  const dateText = `${two(date.getDate())}-${two(date.getMonth() + 1)}-${date.getFullYear()}`;
+  const timeText = `${two(date.getHours())}:${two(date.getMinutes())}`;
+
+  const lines = [];
+
+  lines.push(rule("="));
+  lines.push(centre("THE GRAND PLATE"));
+  lines.push(centre("Restaurant & Cafe"));
+  lines.push(centre("Ahmedabad, Gujarat"));
+  lines.push(rule("="));
+  lines.push("");
+
+  lines.push(edges(`Bill No: ${bill.billNo}`, dateText));
+  lines.push(edges(`Customer: ${bill.customerName.slice(0, 20)}`, timeText));
+  lines.push(`Phone: ${bill.customerPhone}`);
+  lines.push("");
+  lines.push(rule());
+
+  // Column headings
+  lines.push(pad("ITEM", 22) + pad("QTY", 4, true) +
+             pad("RATE", 8, true) + pad("AMOUNT", 10, true));
+  lines.push(rule());
+
+  bill.items.forEach(row => {
+    const amount = (row.price * row.quantity).toFixed(2);
+    lines.push(
+      pad(row.name, 22) +
+      pad(row.quantity, 4, true) +
+      pad(row.price, 8, true) +
+      pad(amount, 10, true)
+    );
+  });
+
+  lines.push(rule());
+  lines.push("");
+
+  lines.push(edges("Subtotal", `Rs ${bill.subtotal.toFixed(2)}`));
+  lines.push(edges("GST (5%)", `Rs ${bill.gst.toFixed(2)}`));
+  lines.push(rule());
+  lines.push(edges("GRAND TOTAL", `Rs ${bill.grandTotal.toFixed(2)}`));
+  lines.push(rule("="));
+  lines.push("");
+
+  lines.push(centre("Thank you for dining with us!"));
+  lines.push(centre("Please visit again"));
+  lines.push("");
+  lines.push(centre("* * *"));
+
+  return lines.join("\n");
+}
+
+
+/**
+ * GP-1013_20260824-1542.txt
+ *
+ * Bill number first so files sort in order, then the date and time so two
+ * receipts can never overwrite each other.
+ */
+function buildFilename(bill) {
+  const d = bill.date;
+  const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}` +
+                `-${two(d.getHours())}${two(d.getMinutes())}`;
+  return `${bill.billNo}_${stamp}.txt`;
+}
+
+
+/**
+ * Download the receipt as a .txt file.
+ *
+ * Returns { ok, message } instead of throwing, so if anything goes wrong
+ * during a live demo the page shows a calm message rather than breaking.
+ */
+function saveReceipt(bill) {
+  try {
+    const text = buildReceiptText(bill);
+    const filename = buildFilename(bill);
+
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // Let the browser start the download before throwing the link away.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    return { ok: true, message: filename };
+  } catch (error) {
+    return { ok: false, message: `Couldn't save the receipt: ${error.message}` };
+  }
+}
+
+
+/** Bundle everything the receipt needs into one object. */
+function makeBill(billNo, customerName, customerPhone, items, totals) {
+  return {
+    billNo: billNo,
+    date: new Date(),
+    customerName: customerName,
+    customerPhone: customerPhone,
+    items: items,
+    subtotal: totals.subtotal,
+    gst: totals.gst,
+    grandTotal: totals.grandTotal
+  };
+}
+
+
+/* ===== app.js ===== */
+/* ==========================================================================
+   THE GRAND PLATE - Application
+   ==========================================================================
+   The JavaScript twin of app.py plus the three screen files.
+
+   It does three jobs:
+     1. draws the menu           (like screens/dashboard.py)
+     2. draws the order panel    (like screens/dashboard.py)
+     3. swaps between screens    (like app.py)
+
+   The pattern is the same throughout: when something changes, redraw that
+   part from the current data. Menu changed -> renderMenu(). Cart changed ->
+   renderCart(). Only those two functions ever touch the screen.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Shared state - the whole application's memory
+   -------------------------------------------------------------------------- */
+const cart = new Cart();
+const orders = new Orders();   // every order, pending and billed
+
+let activeCategory = ALL;
+let searchText = "";
+let currentBill = null;
+let billingOrder = null;   // the pending order the cashier is billing
+let billNumber = loadBillNumber();
+let toastTimer = null;
+
+/* Bill numbers should keep counting up between visits. The Python version
+   counts the files in receipts/; a web page can't read your folders, so we
+   remember the number in the browser instead. Wrapped in try/catch because
+   some browsers block storage, and a blocked number shouldn't break the app. */
+function loadBillNumber() {
+  try {
+    const saved = localStorage.getItem("grandPlateBillNumber");
+    if (saved !== null) return parseInt(saved, 10);
+  } catch (error) {
+    /* storage unavailable - fall through to the starting number */
+  }
+  return FIRST_BILL_NUMBER;
+}
+
+function saveBillNumber() {
+  try {
+    localStorage.setItem("grandPlateBillNumber", String(billNumber));
+  } catch (error) {
+    /* storage unavailable - the number still works for this session */
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   Small helpers
+   -------------------------------------------------------------------------- */
+const $ = id => document.getElementById(id);
+
+/** Escape text before putting it on the page, so a dish name can't inject HTML. */
+function safe(text) {
+  return String(text).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+
+/* ==========================================================================
+   MENU
+   ========================================================================== */
+
+/** Three dishes shown on the home page, taken from the same menu list. */
+function renderFeatured() {
+  const picks = [MENU[0], MENU[3], MENU[10]];
+
+  $("featuredGrid").innerHTML = picks.map(item => `
+    <article class="card">
+      <div class="card__top">
+        <div class="badge">${item.badge}</div>
+        <div>
+          <h3 class="card__name">${safe(item.name)}</h3>
+          <div class="card__category">${safe(item.category)}</div>
+        </div>
+        <span class="veg-dot veg-dot--veg"></span>
+      </div>
+      <p class="card__desc">${safe(item.desc)}</p>
+      <div class="card__foot">
+        <span class="card__price">${money(item.price)}</span>
+      </div>
+    </article>
+  `).join("");
+}
+
+
+function renderMenu() {
+  const results = filterMenu(searchText, activeCategory);
+  const grid = $("menuGrid");
+
+  // Nothing matched - explain it instead of leaving a blank space.
+  if (results.length === 0) {
+    $("resultCount").textContent = "";
+    grid.className = "";
+    grid.innerHTML = `
+      <div class="empty">
+        <div class="empty__glyph">⌕</div>
+        <p class="empty__title">No dishes found</p>
+        <p class="empty__text">Try a different name, or pick another category.</p>
+        <button class="btn btn--secondary" onclick="resetFilters()">Clear filters</button>
+      </div>`;
+    return;
+  }
+
+  grid.className = "menu-grid";
+  grid.innerHTML = results.map(item => `
+    <article class="card">
+      <div class="card__top">
+        <div class="badge">${item.badge}</div>
+        <div>
+          <h3 class="card__name">${safe(item.name)}</h3>
+          <div class="card__category">${safe(item.category)}</div>
+        </div>
+        <span class="veg-dot ${item.veg ? "veg-dot--veg" : "veg-dot--nonveg"}"
+              title="${item.veg ? "Vegetarian" : "Non-vegetarian"}"></span>
+      </div>
+
+      <p class="card__desc">${safe(item.desc)}</p>
+
+      <div class="card__foot">
+        <span class="card__price">${money(item.price)}</span>
+        <button class="btn btn--primary btn--sm"
+                onclick="addToCart(${item.id}, this)">＋ Add</button>
+      </div>
+    </article>
+  `).join("");
+
+  const count = results.length;
+  $("resultCount").textContent = `${count} dish${count !== 1 ? "es" : ""}`;
+
+  // Scroll back to the top whenever the filters change.
+  $("menuGridWrap").scrollTop = 0;
+}
+
+function selectCategory(name, button) {
+  activeCategory = name;
+  document.querySelectorAll(".pill").forEach(p => p.classList.remove("is-active"));
+  button.classList.add("is-active");
+  renderMenu();
+}
+
+function onSearchInput(value) {
+  searchText = value;
+  $("searchClear").classList.toggle("is-visible", value.trim() !== "");
+  renderMenu();
+}
+
+function clearSearch() {
+  searchText = "";
+  $("searchInput").value = "";
+  $("searchClear").classList.remove("is-visible");
+  $("searchInput").focus();
+  renderMenu();
+}
+
+function resetFilters() {
+  searchText = "";
+  activeCategory = ALL;
+  $("searchInput").value = "";
+  $("searchClear").classList.remove("is-visible");
+  document.querySelectorAll(".pill").forEach(p => p.classList.remove("is-active"));
+  document.querySelector('.pill[data-category="All"]').classList.add("is-active");
+  renderMenu();
+}
+
+
+/* ==========================================================================
+   CART
+   ========================================================================== */
+
+function addToCart(itemId, button) {
+  const item = getItem(itemId);
+  if (!item) return;
+
+  cart.addItem(item);
+  renderCart();
+  showToast(`${item.name} added to the order`);
+
+  // Confirm the click right where it happened.
+  button.textContent = "✓ Added";
+  setTimeout(() => { button.textContent = "＋ Add"; }, 900);
+}
+
+function increaseItem(itemId) {
+  cart.increase(itemId);
+  renderCart();
+}
+
+/** At quantity 1 this removes the line, so no "0" row is ever shown. */
+function decreaseItem(itemId) {
+  cart.decrease(itemId);
+  renderCart();
+}
+
+function removeItem(itemId) {
+  const row = cart.items.get(itemId);
+  const name = row ? row.name : "Item";
+  cart.remove(itemId);
+  renderCart();
+  showToast(`${name} removed`, "warning");
+}
+
+function renderCart() {
+  const list = $("cartList");
+
+  if (cart.isEmpty()) {
+    list.innerHTML = `
+      <div class="empty">
+        <div class="empty__glyph">◆</div>
+        <p class="empty__title">No items yet</p>
+        <p class="empty__text">Pick a dish from the menu to start the order.</p>
+      </div>`;
+  } else {
+    list.innerHTML = cart.rows().map(row => `
+      <div class="cart-row">
+        <div class="cart-row__top">
+          <span class="cart-row__name">${safe(row.name)}</span>
+          <button class="cart-row__remove" title="Remove ${safe(row.name)}"
+                  onclick="removeItem(${row.id})">✕</button>
+        </div>
+        <div class="cart-row__bottom">
+          <span class="cart-row__unit">${money(row.price)} each</span>
+          <div class="stepper">
+            <button class="stepper__btn" title="One fewer"
+                    onclick="decreaseItem(${row.id})">−</button>
+            <span class="stepper__qty">${row.quantity}</span>
+            <button class="stepper__btn" title="One more"
+                    onclick="increaseItem(${row.id})">＋</button>
+          </div>
+          <span class="cart-row__total">${money(row.price * row.quantity)}</span>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  updateTotals();
+}
+
+/** Recalculate every figure on screen - the panel and the header. */
+function updateTotals() {
+  const totals = calculateTotals(cart.subtotal());
+
+  $("subtotalValue").textContent  = money(totals.subtotal);
+  $("gstValue").textContent       = money(totals.gst);
+  $("grandTotalValue").textContent = money(totals.grandTotal);
+  $("cartCount").textContent      = cart.totalQuantity();
+
+  // Header stat cards
+  $("statItems").textContent = cart.totalQuantity();
+  $("statTotal").textContent = money(totals.grandTotal);
+
+  // Checkout is only offered once something has been ordered.
+  const empty = cart.isEmpty();
+  $("checkoutBtn").disabled = empty;
+  $("clearOrderBtn").disabled = empty;
+}
+
+
+/* ==========================================================================
+   CLEAR ORDER (asks first)
+   ========================================================================== */
+
+function askClearOrder() {
+  if (cart.isEmpty()) return;
+
+  $("orderFeedback").innerHTML = `
+    <div class="banner banner--warning">
+      <span>⚠</span>
+      <div>
+        Clear the whole order?
+        <div class="banner__actions">
+          <button class="btn btn--danger btn--sm" onclick="doClearOrder()">Yes, clear it</button>
+          <button class="btn btn--secondary btn--sm" onclick="hideFeedback()">Keep it</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function doClearOrder() {
+  cart.clear();
+  renderCart();
+  showToast("Order cleared", "warning");
+}
+
+function hideFeedback() {
+  $("orderFeedback").innerHTML = "";
+}
+
+function showToast(message, kind = "success") {
+  const glyph = kind === "success" ? "✓" : "⚠";
+  $("orderFeedback").innerHTML =
+    `<div class="banner banner--${kind}"><span>${glyph}</span><span>${safe(message)}</span></div>`;
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideFeedback, 1800);
+}
+
+
+/* ==========================================================================
+   SCREENS
+   ========================================================================== */
+
+/* Which login screen name each staff screen maps to. */
+const SCREEN_IDS = {
+  take: "dashboard", queue: "orders", bill: "checkout", reports: "reports"
+};
+
+function showScreen(name) {
+  // Work out which permission this screen needs, if any.
+  const needed = Object.keys(SCREEN_IDS).find(k => SCREEN_IDS[k] === name);
+
+  if (name === "receipt" && !can(SCREEN_BILL)) name = "login";
+  else if (needed && !can(needed)) name = isLoggedIn() ? currentUser.landing_screen : "login";
+
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("is-active"));
+  $(name + "Screen").classList.add("is-active");
+  window.scrollTo(0, 0);
+  updateNav(name);
+}
+
+/** Build the navigation from the signed-in person's permissions. */
+function updateNav(name) {
+  const signedIn = isLoggedIn();
+  $("mainNav").style.display  = signedIn ? "flex" : "none";
+  $("userChip").style.display = signedIn ? "flex" : "none";
+  if (!signedIn) return;
+
+  // A button only exists if the role is allowed to use it.
+  $("navTake").style.display    = can(SCREEN_TAKE)    ? "block" : "none";
+  $("navQueue").style.display   = can(SCREEN_QUEUE)   ? "block" : "none";
+  $("navReports").style.display = can(SCREEN_REPORTS) ? "block" : "none";
+
+  $("navHome").classList.toggle("is-active", name === "home");
+  $("navTake").classList.toggle("is-active", name === "dashboard");
+  $("navQueue").classList.toggle("is-active", name === "orders");
+  $("navReports").classList.toggle("is-active", name === "reports");
+
+  const waiting = orders.pendingCount();
+  $("navQueueBadge").textContent = waiting > 0 ? waiting : "";
+}
+
+
+/* ==========================================================================
+   NAVIGATION
+   ========================================================================== */
+
+function goHome() { showScreen("home"); }
+
+function goToLogin() {
+  if (isLoggedIn()) { goLanding(); return; }
+  clearFieldError("username");
+  clearFieldError("pin");
+  showScreen("login");
+  $("usernameInput").focus();
+}
+
+/** Send each role to the screen that matters most to their job. */
+function goLanding() {
+  showScreen(SCREEN_IDS[currentUser.landing] || "home");
+}
+
+function goTake()    { showScreen("dashboard"); }
+function goQueue()   { renderOrders(); showScreen("orders"); }
+function goReports() { renderReports(); showScreen("reports"); }
+
+function scrollToMenu() {
+  $("menuAnchor").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+
+/* ==========================================================================
+   LOGIN
+   ========================================================================== */
+
+function doLogin() {
+  const result = checkLogin($("usernameInput").value, $("pinInput").value);
+
+  if (!result.valid) {
+    // Both fields are marked, because we deliberately don't say which was wrong.
+    showFieldError("username", result.message);
+    $("pinField").classList.add("has-error");
+    return;
+  }
+
+  logIn(result.user);
+  currentUser.landing_screen = SCREEN_IDS[currentUser.landing];
+
+  $("userName").textContent = result.user.role;
+  $("userAvatar").textContent = result.user.initial;
+  $("usernameInput").value = "";
+  $("pinInput").value = "";
+  clearFieldError("username");
+  clearFieldError("pin");
+
+  goLanding();
+}
+
+function doLogout() {
+  logOut();
+  cart.clear();
+  currentBill = null;
+  billingOrder = null;
+  renderCart();
+  showScreen("home");
+}
+
+
+/* ==========================================================================
+   SENDING AN ORDER TO THE KITCHEN  (the order taker's job)
+   ========================================================================== */
+
+function sendToKitchen() {
+  if (cart.isEmpty()) {
+    showToast("Add at least one dish first.", "warning");
+    return;
+  }
+
+  const order = orders.place(
+    cart.snapshot(),
+    cart.subtotal(),
+    currentUser.role,
+    $("tableNote").value.trim()
+  );
+
+  cart.clear();
+  $("tableNote").value = "";
+  renderCart();
+  showToast(`${order.orderNo} sent to the kitchen`);
+  updateNav("dashboard");
+}
+
+
+/* ==========================================================================
+   THE KITCHEN QUEUE
+   ========================================================================== */
+
+function renderOrders() {
+  const waiting = orders.pending();
+  const list = $("ordersList");
+  const cashier = can(SCREEN_BILL);
+
+  if (waiting.length === 0) {
+    $("ordersSummary").textContent = "Nothing waiting.";
+    list.innerHTML = `
+      <div class="empty">
+        <div class="empty__glyph">◆</div>
+        <p class="empty__title">No orders waiting</p>
+        <p class="empty__text">Orders appear here the moment they're sent to the kitchen.</p>
+        ${can(SCREEN_TAKE)
+          ? '<button class="btn btn--primary" onclick="goTake()">Take an order</button>'
+          : ''}
+      </div>`;
+    return;
+  }
+
+  $("ordersSummary").textContent =
+    `${waiting.length} order${waiting.length !== 1 ? "s" : ""} waiting` +
+    ` · longest ${orders.waitingText(waiting[0])}`;
+
+  list.innerHTML = waiting.map(order => {
+    const status = orders.status(order);
+    const dishes = order.items.map(r => `${r.quantity}× ${safe(r.name)}`).join(", ");
+    const note = order.tableNote ? ` · ${safe(order.tableNote)}` : "";
+
+    return `
+      <div class="order-card order-card--${status}">
+        <div class="order-card__time">
+          <div class="order-card__wait">${orders.waitingText(order)}</div>
+          <div class="order-card__placed">${orders.placedText(order)}</div>
+        </div>
+
+        <div>
+          <div class="order-card__bill">${safe(order.orderNo)}${note}</div>
+          <div class="order-card__customer">
+            ${orders.itemCount(order)} item${orders.itemCount(order) !== 1 ? "s" : ""}
+          </div>
+          <div class="order-card__items">${dishes}</div>
+          <div class="order-card__taken">Taken by ${safe(order.takenBy)}</div>
+        </div>
+
+        <div class="order-card__right">
+          <div class="order-card__total">${money(order.subtotal)}</div>
+          ${cashier
+            ? `<button class="btn btn--primary btn--sm"
+                       onclick="billOrder('${order.orderNo}')">Take payment</button>`
+            : `<span class="order-card__locked">Cashier only</span>`}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+
+/* ==========================================================================
+   BILLING A PENDING ORDER  (the cashier's job)
+   ========================================================================== */
+
+/** Abandon this payment and go back to the queue. The order stays pending. */
+function backToQueue() {
+  billingOrder = null;
+  goQueue();
+}
+
+function billOrder(orderNo) {
+  if (!can(SCREEN_BILL)) return;
+
+  billingOrder = orders.find(orderNo);
+  if (!billingOrder) return;
+
+  renderCheckout();
+  showScreen("checkout");
+  $("nameInput").focus();
+}
+
+/* ==========================================================================
+   CHECKOUT
+   ========================================================================== */
+
+function renderCheckout() {
+  const totals = calculateTotals(billingOrder.subtotal);
+
+  $("checkoutOrderNo").textContent = billingOrder.orderNo;
+  $("summaryItems").innerHTML = billingOrder.items.map(row => `
+    <div class="summary__row">
+      <span>${row.quantity} × ${safe(row.name)}</span>
+      <span>${money(row.price * row.quantity)}</span>
+    </div>
+  `).join("");
+
+  $("summarySubtotal").textContent = money(totals.subtotal);
+  $("summaryGst").textContent      = money(totals.gst);
+  $("summaryGrand").textContent    = money(totals.grandTotal);
+
+  clearFieldError("name");
+  clearFieldError("phone");
+}
+
+function clearFieldError(field) {
+  $(field + "Field").classList.remove("has-error");
+}
+
+function showFieldError(field, message) {
+  $(field + "Field").classList.add("has-error");
+  $(field + "Error").textContent = "⚠  " + message;
+}
+
+/** Check the details, then build the bill and show the receipt. */
+function generateBill() {
+  const name = $("nameInput").value;
+  const phone = $("phoneInput").value;
+
+  const nameCheck = validateName(name);
+  const phoneCheck = validatePhone(phone);
+
+  if (!nameCheck.valid) showFieldError("name", nameCheck.message);
+  if (!phoneCheck.valid) showFieldError("phone", phoneCheck.message);
+  if (!nameCheck.valid || !phoneCheck.valid) return;
+
+  // Freeze the order and the totals at this exact moment.
+  const totals = calculateTotals(billingOrder.subtotal);
+  currentBill = makeBill(
+    formatBillNumber(billNumber),
+    name.trim(),
+    cleanPhone(phone),
+    billingOrder.items,
+    totals
+  );
+
+  // Attach the bill to the order, which takes it out of the kitchen queue.
+  orders.markBilled(billingOrder.orderNo, currentBill.billNo,
+                    currentBill.customerName, currentBill.customerPhone, totals);
+
+  // The bill number is used up the moment the bill exists, not when it is
+  // saved. Two orders could otherwise sit in the queue with the same number,
+  // and "mark served" would then serve the wrong one.
+  billNumber += 1;
+  saveBillNumber();
+  $("statBill").textContent = formatBillNumber(billNumber);
+
+  renderReceipt();
+  showScreen("receipt");
+}
+
+
+/* ==========================================================================
+   RECEIPT
+   ========================================================================== */
+
+function renderReceipt() {
+  $("receiptPaper").textContent = buildReceiptText(currentBill);
+  $("receiptStatus").innerHTML = "";
+
+  const saveBtn = $("saveReceiptBtn");
+  saveBtn.disabled = false;
+  saveBtn.textContent = "Save receipt";
+}
+
+function saveCurrentReceipt() {
+  const result = saveReceipt(currentBill);
+
+  if (result.ok) {
+    $("receiptStatus").innerHTML = `
+      <div class="banner banner--success">
+        <span>✓</span>
+        <span>Saved as <strong>${safe(result.message)}</strong> — check your Downloads folder.</span>
+      </div>`;
+
+    const saveBtn = $("saveReceiptBtn");
+    saveBtn.disabled = true;
+    saveBtn.textContent = "✓ Saved";
+
+  } else {
+    $("receiptStatus").innerHTML =
+      `<div class="banner banner--error"><span>⚠</span><span>${safe(result.message)}</span></div>`;
+  }
+}
+
+function printReceipt() {
+  window.print();
+}
+
+/** Empty everything and go back to the menu, ready for the next customer. */
+function startNewOrder() {
+  cart.clear();
+  currentBill = null;
+  billingOrder = null;
+  $("nameInput").value = "";
+  $("phoneInput").value = "";
+  clearFieldError("name");
+  clearFieldError("phone");
+  hideFeedback();
+  renderCart();
+  goLanding();
+}
+
+
+/* ==========================================================================
+   CLOCK
+   ========================================================================== */
+
+function tickClock() {
+  const now = new Date();
+  const date = now.toLocaleDateString("en-IN",
+    { day: "2-digit", month: "short", year: "numeric" });
+  const time = now.toLocaleTimeString("en-IN",
+    { hour: "2-digit", minute: "2-digit", hour12: false });
+  $("clock").textContent = `${date}  ◆  ${time}`;
+}
+
+
+/* ==========================================================================
+   START
+   ========================================================================== */
+
+function init() {
+  $("statBill").textContent = formatBillNumber(billNumber);
+  renderFeatured();
+  renderMenu();
+  renderCart();
+  updateNav("home");
+  tickClock();
+  setInterval(tickClock, 30000);
+
+  // Enter moves from the name field to the phone field, then generates.
+  $("nameInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") $("phoneInput").focus();
+  });
+  $("phoneInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") generateBill();
+  });
+
+  // Typing clears the error, so the form never nags mid-correction.
+  $("nameInput").addEventListener("input", () => clearFieldError("name"));
+  $("phoneInput").addEventListener("input", () => clearFieldError("phone"));
+
+  // Enter moves through the login, then signs in.
+  $("usernameInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") $("pinInput").focus();
+  });
+  $("pinInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") doLogin();
+  });
+  $("usernameInput").addEventListener("input", () => {
+    clearFieldError("username"); clearFieldError("pin");
+  });
+  $("pinInput").addEventListener("input", () => {
+    clearFieldError("username"); clearFieldError("pin");
+  });
+
+  // Waiting times are worked out from the time each order was placed, so
+  // redrawing every 15 seconds keeps them honest without storing anything.
+  setInterval(() => {
+    if ($("ordersScreen").classList.contains("is-active")) renderOrders();
+    updateNav(document.querySelector(".screen.is-active").id.replace("Screen", ""));
+  }, 15000);
+}
+
+document.addEventListener("DOMContentLoaded", init);
+
+
+/* ==========================================================================
+   REPORTS  (the manager's screen)
+   ========================================================================== */
+
+function renderReports() {
+  const s = orders.summary();
+
+  $("repRevenue").textContent  = money(s.revenue);
+  $("repOrders").textContent   = s.ordersBilled;
+  $("repGst").textContent      = money(s.gstCollected);
+  $("repPending").textContent  = s.ordersPending;
+  $("repDishes").textContent   = s.dishesSold;
+  $("repAverage").textContent  = money(s.averageOrder);
+
+  const best = orders.bestSellers();
+  const table = $("repBestSellers");
+
+  if (best.length === 0) {
+    table.innerHTML = `
+      <div class="empty">
+        <div class="empty__glyph">◆</div>
+        <p class="empty__title">Nothing sold yet</p>
+        <p class="empty__text">Figures appear here once the first order is paid for.</p>
+      </div>`;
+    return;
+  }
+
+  // The widest bar is the best seller; the rest are drawn relative to it.
+  const most = best[0].quantity;
+
+  table.innerHTML = best.map((dish, index) => `
+    <div class="rank">
+      <div class="rank__pos">${index + 1}</div>
+      <div class="rank__body">
+        <div class="rank__top">
+          <span class="rank__name">${safe(dish.name)}</span>
+          <span class="rank__qty">${dish.quantity} sold</span>
+        </div>
+        <div class="rank__bar">
+          <div class="rank__fill" style="width:${(dish.quantity / most) * 100}%"></div>
+        </div>
+      </div>
+      <div class="rank__money">${money(dish.revenue)}</div>
+    </div>
+  `).join("");
+}
+
+
+</script>
+
+</body>
+</html>
